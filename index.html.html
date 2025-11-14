@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Quiz</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #cef2fd;
+    text-align: center;
+    margin: 0;
+    padding: 40px;
+  }
+
+  #quiz-box {
+    width: 400px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    animation: fadeIn 0.7s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  button {
+    padding: 12px 25px;
+    background: #0077ff;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 17px;
+    margin-top: 20px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    transform: scale(1.05);
+  }
+
+  .option-div {
+    background: #f1faff;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  .option-div:hover {
+    background: #d8f1ff;
+    transform: scale(1.03);
+  }
+
+  .correct {
+    color: green;
+    font-weight: bold;
+  }
+
+  .wrong {
+    color: red;
+    font-weight: bold;
+  }
+
+  .answer-box {
+    background: #fff;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    text-align: left;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+
+  #restart-btn {
+    display: none;
+    background: #00b357;
+  }
+</style>
+</head>
+
+<body>
+
+<h2 style="font-size: 30px;">🤖 AI Robotic Quiz</h2>
+
+<div id="quiz-box">
+  <p id="question" style="font-size: 20px; font-weight: bold;"></p>
+  <div id="options"></div>
+  <button onclick="nextQuestion()">Next</button>
+  <h3 id="result"></h3>
+  <div id="answers"></div>
+  <button id="restart-btn" onclick="restartQuiz()">Restart Quiz</button>
+</div>
+
+<!-- SOUND EFFECTS -->
+<audio id="correctSound" src="https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3"></audio>
+<audio id="wrongSound" src="https://assets.mixkit.co/sfx/preview/mixkit-wrong-answer-buzz-950.mp3"></audio>
+
+<script>
+const quiz = [
+  {
+    q: "What tasks can AI robotic assistants perform?",
+    options: [
+      "Only cleaning work",
+      "Only typing work",
+      "A variety of tasks like cleaning, answering queries, organising, and monitoring",
+      "Only heavy lifting"
+    ],
+    answer: 2
+  },
+  {
+    q: "How do AI robotic assistants learn and adapt?",
+    options: [
+      "By guessing randomly",
+      "Through Machine Learning and collecting data",
+      "By reading printed books",
+      "By copying other robots"
+    ],
+    answer: 1
+  },
+  {
+    q: "What are the benefits of using AI robotic assistants?",
+    options: [
+      "They increase workload",
+      "They make tasks slower",
+      "They help in efficiency, accuracy, and time-saving",
+      "They can't help humans"
+    ],
+    answer: 2
+  },
+  {
+    q: "Can AI robotic assistants replace human workers?",
+    options: [
+      "Yes, they replace all humans",
+      "No, they cannot do any work",
+      "They can assist humans but cannot fully replace them",
+      "They are not useful at all"
+    ],
+    answer: 2
+  },
+  {
+    q: "How secure are AI robotic assistants from hacking?",
+    options: [
+      "Not secure at all",
+      "Fully impossible to hack",
+      "They can be secure if strong encryption is used",
+      "They secure themselves automatically"
+    ],
+    answer: 2
+  },
+  {
+    q: "What industries can AI robotic assistants be used in?",
+    options: [
+      "Only schools",
+      "Only hospitals",
+      "Education, healthcare, homes, business & manufacturing",
+      "Only entertainment"
+    ],
+    answer: 2
+  },
+  {
+    q: "How do AI robotic assistants understand voice commands?",
+    options: [
+      "By reading lips",
+      "Using Natural Language Processing (NLP)",
+      "By memorizing the user",
+      "They cannot understand voice"
+    ],
+    answer: 1
+  },
+  {
+    q: "Can AI robotic assistants integrate with smart home devices?",
+    options: [
+      "No, never",
+      "Yes, many can connect with lights, TVs, ACs & security systems",
+      "Only with kitchen appliances",
+      "Only mobile phones"
+    ],
+    answer: 1
+  },
+  {
+    q: "What are the limitations of AI robotic assistants?",
+    options: [
+      "They have no limitations",
+      "They understand emotions perfectly",
+      "They depend on data, electricity & cannot think like humans",
+      "They make all decisions on their own"
+    ],
+    answer: 2
+  },
+  {
+    q: "How will AI robotic assistants evolve in the future?",
+    options: [
+      "They will stop improving",
+      "They will become slower",
+      "They will become more intelligent & helpful",
+      "They will lose features"
+    ],
+    answer: 2
+  }
+];
+
+let index = 0;
+let score = 0;
+let userAnswers = [];
+
+function loadQuestion() {
+  let q = document.getElementById("question");
+  let op = document.getElementById("options");
+
+  q.textContent = quiz[index].q;
+  op.innerHTML = "";
+
+  quiz[index].options.forEach((opt, i) => {
+    op.innerHTML += `
+      <div class="option-div">
+        <input type="radio" name="option" value="${i}"> ${opt}
+      </div>
+    `;
+  });
+}
+
+function nextQuestion() {
+  let selected = document.querySelector("input[name='option']:checked");
+  if (!selected) {
+    alert("Please select an answer!");
+    return;
+  }
+
+  let userAns = Number(selected.value);
+  userAnswers.push(userAns);
+
+  // play sound
+  if (userAns === quiz[index].answer) {
+    document.getElementById("correctSound").play();
+    score++;
+  } else {
+    document.getElementById("wrongSound").play();
+  }
+
+  index++;
+
+  if (index < quiz.length) {
+    loadQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  document.getElementById("question").style.display = "none";
+  document.getElementById("options").style.display = "none";
+
+  document.getElementById("result").textContent =
+    "Your Score: " + score + "/" + quiz.length;
+
+  let answerBox = document.getElementById("answers");
+  answerBox.innerHTML = "<h3>Correct Answers:</h3>";
+
+  quiz.forEach((q, i) => {
+    let isCorrect = userAnswers[i] === q.answer;
+    answerBox.innerHTML += `
+      <div class="answer-box">
+        <b>Q${i+1}:</b> ${q.q}<br>
+        <span class="${isCorrect ? 'correct' : 'wrong'}">
+          Your Answer: ${q.options[userAnswers[i]]}
+        </span><br>
+        <span class="correct">Correct Answer: ${q.options[q.answer]}</span>
+      </div>
+    `;
+  });
+
+  document.getElementById("restart-btn").style.display = "inline-block";
+}
+
+function restartQuiz() {
+  index = 0;
+  score = 0;
+  userAnswers = [];
+
+  document.getElementById("question").style.display = "block";
+  document.getElementById("options").style.display = "block";
+  document.getElementById("answers").innerHTML = "";
+  document.getElementById("result").textContent = "";
+  document.getElementById("restart-btn").style.display = "none";
+
+  loadQuestion();
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
